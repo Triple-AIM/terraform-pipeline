@@ -13,6 +13,11 @@ inputs:
   providers:
     description: 'The providers Terraform may install, one per line.'
     required: true
+  code:
+    description: >-
+      The checkout Terraform runs, relative to the workspace. Terraform can
+      change files only there. It can read the rest of the workspace.
+    required: true
 
 runs:
   using: composite
@@ -29,4 +34,5 @@ runs:
     shell: bash
     env:
       PROVIDERS: ${{ inputs.providers }}
+      CODE: ${{ inputs.code }}
     run: '"$GITHUB_ACTION_PATH/prepare.sh"'
