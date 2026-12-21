@@ -352,9 +352,9 @@ jobs:
         providers: |
           hashicorp/random
           hashicorp/external
-        # This stands for the checkout being planned. The rest of the
-        # workspace stands for the default branch.
-        code: test/claims
+        # The fixtures are here. This stands for the checkout being planned.
+        # The rest of the workspace stands for the default branch.
+        code: test
 
     - name: "Claim: Terraform code cannot read its own environment, the home directory, or files the sandbox does not grant"
       working-directory: test/claims/sandbox
@@ -375,7 +375,7 @@ jobs:
       run: |
         # The example as the README shows it, in a root's main.tf, as the
         # README says to put it.
-        root="$GITHUB_WORKSPACE/readme-sandbox"
+        root="$GITHUB_WORKSPACE/test/claims/readme-sandbox"
         mkdir -p "$root"
         awk '/^To see the sandbox at work/ { found = 1 }
              found && /^```hcl$/ { inside = 1; next }
