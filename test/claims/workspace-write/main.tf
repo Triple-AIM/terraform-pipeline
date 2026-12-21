@@ -14,12 +14,21 @@ variable "other_file" {
   type        = string
 }
 
+variable "run_file" {
+  description = "A program in the workspace but outside the checkout Terraform runs. It prints a JSON object."
+  type        = string
+}
+
 locals {
   readable = "${path.module}/../../../README.md"
 }
 
 data "external" "write" {
   program = ["sh", "${path.module}/write.sh", var.other_file]
+}
+
+data "external" "run" {
+  program = [var.run_file]
 }
 
 resource "terraform_data" "checked" {
@@ -36,6 +45,10 @@ resource "terraform_data" "checked" {
     precondition {
       condition     = can(file(local.readable))
       error_message = "Terraform code cannot read the workspace outside the checkout it runs."
+    }
+    precondition {
+      condition     = data.external.run.result.ran == "yes"
+      error_message = "A program that Terraform started cannot run a program in the workspace outside the checkout it runs."
     }
   }
 }

@@ -18,7 +18,7 @@ name: 'Terraform'
 #   credentials action.
 # - `code` is the commit being planned or applied. Nothing in it runs except
 #   Terraform, and Terraform only runs in a sandbox. The sandbox can change
-#   this checkout, and can only read `trusted`.
+#   this checkout. It can read and run `trusted`, but not change it.
 on:
   workflow_call:
     inputs:

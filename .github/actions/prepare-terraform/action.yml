@@ -16,7 +16,8 @@ inputs:
   code:
     description: >-
       The checkout Terraform runs, relative to the workspace. Terraform can
-      change files only there. It can read the rest of the workspace.
+      change files only there. It can read and run the rest of the
+      workspace.
     required: true
 
 runs:

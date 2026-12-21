@@ -108,8 +108,8 @@ runners or the actions shows up even when this repository has not changed.
   sandbox. Outside it, the example shows its error message.
 - Programs that Terraform starts do not get the runner's own variables, such
   as the token that requests OIDC tokens.
-- Terraform can change files only in the checkout it runs. It can read the
-  rest of the workspace, but not change it.
+- Terraform can change files only in the checkout it runs. It can read and
+  run the rest of the workspace, but not change it.
 - Only providers on the list can be installed.
 - Terraform's working directory is outside the checkout.
 - The pipeline will not run under the usual pull_request trigger.
@@ -287,7 +287,7 @@ to files. It also covers every provider that Terraform starts.
 Inside the sandbox, Terraform can use:
 
 - the checkout of the code it runs, which it can change
-- the rest of the workspace, which it can only read
+- the rest of the workspace, which it can read and run but not change
 - its own working files
 - the system files that every program needs
 

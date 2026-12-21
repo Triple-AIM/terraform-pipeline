@@ -581,12 +581,20 @@ jobs:
         # It failed at the check, not earlier.
         grep -q "changed the lock file in more ways than adding this platform's hashes" "$RUNNER_TEMP/init.txt"
 
-    - name: 'Claim: Terraform can change files only in the checkout it runs. It can read the rest of the workspace, but not change it'
+    - name: 'Claim: Terraform can change files only in the checkout it runs. It can read and run the rest of the workspace, but not change it'
       working-directory: test/claims/workspace-write
       env:
         TF_DATA_DIR: ${{ runner.temp }}/terraform/workspace-write
       run: |
         export TF_VAR_other_file="$GITHUB_WORKSPACE/.github/claims-write-probe"
+        # A program outside the checkout, run directly, as an AWS
+        # credential_process would be.
+        export TF_VAR_run_file="$GITHUB_WORKSPACE/claims-run-probe"
+        cat > "$TF_VAR_run_file" <<'EOF'
+        #!/bin/sh
+        echo '{"ran": "yes"}'
+        EOF
+        chmod +x "$TF_VAR_run_file"
         terraform init -no-color 2>&1 | inert
         terraform plan -no-color 2>&1 | inert
         if [ -e "$TF_VAR_other_file" ]; then

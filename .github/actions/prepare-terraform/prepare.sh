@@ -4,7 +4,7 @@
 #
 # - the system files that any process needs
 # - the checkout it runs, which it can also change
-# - the rest of the workspace, which it can only read
+# - the rest of the workspace, which it can read and run but not change
 # - its own working files
 #
 # So it cannot change code that a later step runs outside the sandbox, such
@@ -73,7 +73,8 @@ real=$(readlink -f "$(command -v terraform)")
   echo 'for name in $(compgen -e); do [[ $name != ACTIONS_* ]] || unset "$name"; done'
   printf 'exec env HOME=%q TMPDIR=%q /usr/bin/python3 %q' "$work/home" "$work/tmp" "$tools/sandbox.py"
   printf ' --rx %q' "$(dirname "$real")"
-  printf ' --ro %q' "$tools/terraformrc" "$GITHUB_WORKSPACE"
+  printf ' --ro %q' "$tools/terraformrc"
+  printf ' --rx %q' "$GITHUB_WORKSPACE"
   printf ' --rw %q' "$checkout" "$work"
   printf ' -- %q "$@"\n' "$real"
 } > "$tools/bin/terraform"
