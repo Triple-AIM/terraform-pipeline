@@ -693,9 +693,19 @@ Read [What it costs](#what-it-costs) and
   A key that a provider reads from an environment variable needs a secret
   store that accepts OIDC.
 
-If your repository is public, also allow `pull_request_target` in its
-workflow event policy. From 2026-11-02, GitHub blocks this trigger by
-default in public repositories.
+If your repository is public, also allow `pull_request_target` in an
+Actions policy. Since 2026-12-02, GitHub blocks this trigger by default in
+public repositories
+([changelog](https://github.blog/changelog/2026-11-02-pull_request_target-blocked-by-default-december-2/)).
+A repository administrator can add the policy:
+
+- Go to **Settings**, then **Actions**, then **Policies**.
+- Add a rule that allows the `pull_request_target` event.
+- Limit it to `.github/workflows/terraform.yml`, the workflow from
+  [step 7](#7-write-the-workflow-that-calls-the-pipeline). Other workflows
+  stay blocked.
+
+An organization owner can add the same policy for many repositories.
 
 ### 2. Lay out your roots
 
