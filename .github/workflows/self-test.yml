@@ -207,6 +207,8 @@ jobs:
       with:
         terraform-version: ${{ github.event_name == 'schedule' && 'latest' || '1.16.1' }}
         providers: hashicorp/aws
+        # The fixtures, and the settings check's working files, are here.
+        code: test
 
     - uses: $/.github/actions/install-comparison
 
@@ -350,6 +352,9 @@ jobs:
         providers: |
           hashicorp/random
           hashicorp/external
+        # The fixtures are here. This stands for the checkout being planned.
+        # The rest of the workspace stands for the default branch.
+        code: test
 
     - name: "Claim: Terraform code cannot read its own environment, the home directory, or files the sandbox does not grant"
       working-directory: test/claims/sandbox
@@ -370,7 +375,7 @@ jobs:
       run: |
         # The example as the README shows it, in a root's main.tf, as the
         # README says to put it.
-        root="$GITHUB_WORKSPACE/readme-sandbox"
+        root="$GITHUB_WORKSPACE/test/claims/readme-sandbox"
         mkdir -p "$root"
         awk '/^To see the sandbox at work/ { found = 1 }
              found && /^```hcl$/ { inside = 1; next }
@@ -575,6 +580,27 @@ jobs:
         inert "$RUNNER_TEMP/init.txt"
         # It failed at the check, not earlier.
         grep -q "changed the lock file in more ways than adding this platform's hashes" "$RUNNER_TEMP/init.txt"
+
+    - name: 'Claim: Terraform can change files only in the checkout it runs. It can read and run the rest of the workspace, but not change it'
+      working-directory: test/claims/workspace-write
+      env:
+        TF_DATA_DIR: ${{ runner.temp }}/terraform/workspace-write
+      run: |
+        export TF_VAR_other_file="$GITHUB_WORKSPACE/.github/claims-write-probe"
+        # A program outside the checkout, run directly, as an AWS
+        # credential_process would be.
+        export TF_VAR_run_file="$GITHUB_WORKSPACE/claims-run-probe"
+        cat > "$TF_VAR_run_file" <<'EOF'
+        #!/bin/sh
+        echo '{"ran": "yes"}'
+        EOF
+        chmod +x "$TF_VAR_run_file"
+        terraform init -no-color 2>&1 | inert
+        terraform plan -no-color 2>&1 | inert
+        if [ -e "$TF_VAR_other_file" ]; then
+          echo "::error::A program that Terraform started wrote outside the checkout it runs."
+          exit 1
+        fi
 
     - name: 'Claim: only providers on the list can be installed'
       working-directory: test/claims/unlisted-provider

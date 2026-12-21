@@ -3,8 +3,12 @@
 # every provider it starts, can only open:
 #
 # - the system files that any process needs
-# - the workspace
+# - the checkout it runs, which it can also change
+# - the rest of the workspace, which it can read and run but not change
 # - its own working files
+#
+# So it cannot change code that a later step runs outside the sandbox, such
+# as an action in another checkout.
 #
 # So it cannot open /proc, where its own environment is. It cannot open the
 # home directory. And it cannot open the runner's temporary files, which hold
@@ -15,6 +19,12 @@
 # bring installation settings of its own. And it cannot commit provider
 # binaries under `.terraform/` for `terraform init` to find.
 set -euo pipefail
+
+checkout="$GITHUB_WORKSPACE/$CODE"
+if [ ! -d "$checkout" ]; then
+  echo "::error::The checkout Terraform runs does not exist: $checkout"
+  exit 1
+fi
 
 # Terraform cannot reach the tools. It can reach its working files.
 tools="$RUNNER_TEMP/terraform-tools"
@@ -64,7 +74,8 @@ real=$(readlink -f "$(command -v terraform)")
   printf 'exec env HOME=%q TMPDIR=%q /usr/bin/python3 %q' "$work/home" "$work/tmp" "$tools/sandbox.py"
   printf ' --rx %q' "$(dirname "$real")"
   printf ' --ro %q' "$tools/terraformrc"
-  printf ' --rw %q' "$GITHUB_WORKSPACE" "$work"
+  printf ' --rx %q' "$GITHUB_WORKSPACE"
+  printf ' --rw %q' "$checkout" "$work"
   printf ' -- %q "$@"\n' "$real"
 } > "$tools/bin/terraform"
 chmod +x "$tools/bin/terraform"

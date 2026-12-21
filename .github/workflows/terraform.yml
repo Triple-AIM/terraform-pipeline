@@ -16,8 +16,9 @@ name: 'Terraform'
 # - `trusted` is the commit the run belongs to. Under `pull_request_target`,
 #   that is the default branch. It supplies the config file and the
 #   credentials action.
-# - `code` is the commit being planned. Nothing in it runs except Terraform,
-#   and Terraform only runs in a sandbox.
+# - `code` is the commit being planned or applied. Nothing in it runs except
+#   Terraform, and Terraform only runs in a sandbox. The sandbox can change
+#   this checkout. It can read and run `trusted`, but not change it.
 on:
   workflow_call:
     inputs:
@@ -448,6 +449,7 @@ jobs:
       with:
         terraform-version: ${{ needs.config.outputs.terraform-version }}
         providers: ${{ needs.config.outputs.providers }}
+        code: code
 
     # The settings check installs every root's modules, so it needs the token
     # too.
@@ -573,6 +575,7 @@ jobs:
       with:
         terraform-version: ${{ needs.config.outputs.terraform-version }}
         providers: ${{ needs.config.outputs.providers }}
+        code: code
 
     - name: Terraform Format
       id: fmt
@@ -1136,11 +1139,20 @@ jobs:
     - name: Check the commit is the latest
       uses: $/.github/actions/check-latest
 
-    - name: Checkout
+    # The same commit twice. Terraform runs in `code`, so it cannot change
+    # the credentials action in `trusted`.
+    - name: Checkout the default branch
       uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       with:
         ref: ${{ github.sha }}
         path: trusted
+        persist-credentials: false
+
+    - name: Checkout the code to apply
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        ref: ${{ github.sha }}
+        path: code
         persist-credentials: false
 
     - name: Prepare Terraform
@@ -1148,6 +1160,7 @@ jobs:
       with:
         terraform-version: ${{ needs.config.outputs.terraform-version }}
         providers: ${{ needs.config.outputs.providers }}
+        code: code
 
     # The same three steps as in the plan job.
     - name: Export environment variables
@@ -1178,17 +1191,17 @@ jobs:
       uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
       with:
         name: ${{ matrix.root.artifact }}
-        path: trusted/${{ matrix.root.path }}
+        path: code/${{ matrix.root.path }}
 
     - name: Terraform Init
-      working-directory: trusted/${{ matrix.root.path }}
+      working-directory: code/${{ matrix.root.path }}
       run: terraform-init
 
     # Applying a saved plan does exactly what was reviewed. If the state has
     # changed since the plan, Terraform refuses the file. It does not apply
     # something different.
     - name: Terraform Apply
-      working-directory: trusted/${{ matrix.root.path }}
+      working-directory: code/${{ matrix.root.path }}
       run: terraform apply -no-color tfplan 2>&1 | inert
 
   # Records that this commit is applied in full, as a deployment to the apply
