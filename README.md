@@ -903,6 +903,12 @@ branch. See [Pinning the pipeline](#pinning-the-pipeline).
 The pipeline makes runs on your default branch wait for each other, so two
 merges never apply at once. You do not need a `concurrency` block for this.
 
+The pipeline does not check formatting or lint your code. Those checks need
+no credentials. So run them in a separate workflow that uses the
+`pull_request` trigger, such as one that runs
+`terraform fmt -check -recursive` from the top of the repository. That also
+covers modules that sit outside any root.
+
 ### 8. Merge it
 
 The pull request that adds these files is not planned. Under
