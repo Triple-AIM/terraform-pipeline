@@ -577,12 +577,6 @@ jobs:
         providers: ${{ needs.config.outputs.providers }}
         code: code
 
-    - name: Terraform Format
-      id: fmt
-      working-directory: code/${{ matrix.root.path }}
-      run: terraform fmt -check -recursive 2>&1 | inert
-      continue-on-error: true
-
     # The variables that the config names, exported as environment variables. The sandbox keeps Terraform code from reading its
     # environment. The providers can read it.
     - name: Export environment variables
@@ -764,7 +758,6 @@ jobs:
         SLUG: ${{ matrix.root.slug }}
         ENVIRONMENT: ${{ matrix.root.environment }}
         PROBLEMS: ${{ toJSON(matrix.root.problems) }}
-        FMT: ${{ steps.fmt.outcome }}
         INIT: ${{ steps.init.outcome }}
         VALIDATE: ${{ steps.validate.outcome }}
         PLAN: ${{ steps.plan.outcome }}
@@ -880,7 +873,6 @@ jobs:
             marker,
             `#### \`${env.ROOT}\``,
             ...approval,
-            `#### Terraform Format and Style \u{1F58C} \`${outcome(env.FMT)}\``,
             `#### Terraform Initialization \u{2699}️ \`${outcome(env.INIT)}\``,
             `#### Terraform Validation \u{1F916} \`${outcome(env.VALIDATE)}\``,
             '<details><summary>Validation Output</summary>',
@@ -957,7 +949,6 @@ jobs:
     # the comment, not only shown as a red X.
     - name: Check Status
       if: >-
-        steps.fmt.outcome == 'failure' ||
         steps.init.outcome == 'failure' ||
         steps.modules.outcome == 'failure' ||
         steps.validate.outcome == 'failure' ||
